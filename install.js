@@ -37,7 +37,7 @@ function install(claudeDir) {
   const list = settings.hooks.SessionStart = settings.hooks.SessionStart || [];
   const has = list.some(e => (e.hooks || []).some(h => String(h.command).includes('wrapup-session-start')));
   if (!has) {
-    const cmd = `node "${hookDst.replace(/\/g, '/')}"`;
+    const cmd = `node "${hookDst.split(path.sep).join("/")}"`;
     list.push({ hooks: [{ type: 'command', command: cmd }] });
   }
   fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2) + '\n');

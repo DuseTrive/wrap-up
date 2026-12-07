@@ -21,7 +21,7 @@ const s = JSON.parse(rd(d, 'settings.json'));
 assert.strictEqual(s.hooks.SessionStart.length, 2);
 assert.deepStrictEqual(s.hooks.SessionStart[0], other);
 assert(s.hooks.SessionStart[1].hooks[0].command.includes('wrapup-session-start'));
-assert(!s.hooks.SessionStart[1].hooks[0].command.includes('\'));
+assert(!s.hooks.SessionStart[1].hooks[0].command.includes(String.fromCharCode(92)));
 assert.strictEqual(s.theme, 'dark');
 assert(fs.existsSync(path.join(d, 'settings.json.bak')));
 assert(fs.existsSync(path.join(d, 'skills/wrap-up/SKILL.md')));
