@@ -42,4 +42,25 @@ assert.strictEqual(rd(m, 'settings.json'), '{ nope');
 assert(!fs.existsSync(path.join(m, 'CLAUDE.md')));
 assert(!fs.existsSync(path.join(m, 'hooks')));
 
+// orphan marker: throws, nothing written
+const o = mk();
+const orphan = '# Mine\n<!-- wrapup:start -->\nKEEP ME';
+fs.writeFileSync(path.join(o, 'CLAUDE.md'), orphan);
+assert.throws(() => install(o));
+assert.strictEqual(rd(o, 'CLAUDE.md'), orphan);
+assert(!fs.existsSync(path.join(o, 'hooks')) && !fs.existsSync(path.join(o, 'skills')) && !fs.existsSync(path.join(o, 'settings.json')));
+
+// pristine .bak survives
+const p = mk();
+fs.writeFileSync(path.join(p, 'settings.json'), '{}');
+fs.writeFileSync(path.join(p, 'settings.json.bak'), 'PRISTINE');
+install(p);
+assert.strictEqual(rd(p, 'settings.json.bak'), 'PRISTINE');
+
+// settings = null: throws before any write
+const n = mk();
+fs.writeFileSync(path.join(n, 'settings.json'), 'null');
+assert.throws(() => install(n));
+for (const x of ['CLAUDE.md', 'hooks', 'skills']) assert(!fs.existsSync(path.join(n, x)));
+
 console.log('ok');

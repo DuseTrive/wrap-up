@@ -66,4 +66,25 @@ try {
   assert(out === '' && !out.includes('SECRET-MARK'));
 } catch (e) { if (e.name === 'AssertionError') throw e; console.log('skipped: symlink not permitted'); }
 
+// total cap
+d = mk(); w = wu(d);
+fs.writeFileSync(path.join(w, 'STATE.md'), ('line of text '.repeat(10) + '\n').repeat(200));
+fs.writeFileSync(path.join(w, 'ISSUES.md'), '## [open] big\n' + 'b'.repeat(20000) + '\n');
+out = render(d);
+assert(out.length <= 12100 && out.includes('truncated; read .wrapup/'));
+assert(out.endsWith('(End of wrap-up notes.)\n'));
+
+// spawn
+{
+  const cp = require('node:child_process');
+  const hook = path.join(__dirname, '..', 'hooks', 'wrapup-session-start.js');
+  const run = (cwd) => cp.spawnSync(process.execPath, [hook], { cwd, env: { ...process.env, CLAUDE_PROJECT_DIR: '' }, encoding: 'utf8' });
+  d = mk(); w = wu(d);
+  fs.writeFileSync(path.join(w, 'STATE.md'), 'goal: X\n');
+  let r = run(d);
+  assert(r.status === 0 && r.stdout.includes('goal: X'));
+  r = run(mk());
+  assert(r.status === 0 && r.stdout === '');
+}
+
 console.log('ok');
