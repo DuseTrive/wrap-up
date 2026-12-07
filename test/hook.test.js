@@ -29,4 +29,24 @@ fs.writeFileSync(path.join(w, 'STATE.md'), Array.from({ length: 500 }, (_, i) =>
 out = render(d);
 assert(out.includes('L0200') && !out.includes('L0201'));
 
+// directory named STATE.md
+d = mk(); w = wu(d);
+fs.mkdirSync(path.join(w, 'STATE.md'));
+fs.writeFileSync(path.join(w, 'ISSUES.md'), '## [open] A\nbody a\n');
+assert(render(d).includes('[open] A'));
+
+// >64KB STATE.md bounded
+d = mk(); w = wu(d);
+fs.writeFileSync(path.join(w, 'STATE.md'), 'x\n'.repeat(100000));
+assert(render(d).length < 70000);
+
+// symlink (skipped if not permitted)
+d = mk(); w = wu(d);
+const secret = path.join(d, 'secret.txt');
+fs.writeFileSync(secret, 'TOPSECRET');
+try {
+  fs.symlinkSync(secret, path.join(w, 'STATE.md'));
+  assert(!render(d).includes('TOPSECRET'));
+} catch (e) { if (e.name === 'AssertionError') throw e; }
+
 console.log('ok');
