@@ -4,10 +4,10 @@ const path = require('node:path');
 const MAX = 65536;
 function read(p) {
   try {
-    const st = fs.lstatSync(p);
-    if (!st.isFile()) return '';
-    const fd = fs.openSync(p, 'r');
+    if (!fs.lstatSync(p).isFile()) return ''; // pre-check; fstat below is authoritative
+    const fd = fs.openSync(p, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
     try {
+      if (!fs.fstatSync(fd).isFile()) return '';
       const buf = Buffer.alloc(MAX);
       return buf.toString('utf8', 0, fs.readSync(fd, buf, 0, MAX, 0));
     } finally { fs.closeSync(fd); }
@@ -16,7 +16,11 @@ function read(p) {
 
 function render(dir) {
   const w = path.join(dir, '.wrapup');
-  if (!fs.existsSync(w)) return '';
+  try {
+    const st = fs.lstatSync(w);
+    if (st.isSymbolicLink() || !st.isDirectory()) return '';
+    if (!fs.realpathSync(w).startsWith(fs.realpathSync(dir) + path.sep)) return '';
+  } catch { return ''; }
   const state = read(path.join(w, 'STATE.md')).split('\n').slice(0, 200).join('\n').trim();
   const open = read(path.join(w, 'ISSUES.md'))
     .split(/^## /m)

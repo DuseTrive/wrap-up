@@ -47,6 +47,23 @@ fs.writeFileSync(secret, 'TOPSECRET');
 try {
   fs.symlinkSync(secret, path.join(w, 'STATE.md'));
   assert(!render(d).includes('TOPSECRET'));
-} catch (e) { if (e.name === 'AssertionError') throw e; }
+} catch (e) { if (e.name === 'AssertionError') throw e; console.log('skipped: symlink not permitted'); }
+
+// byte cap: one huge line in an open issue
+d = mk(); w = wu(d);
+fs.writeFileSync(path.join(w, 'ISSUES.md'), '## [open] big\n' + 'a'.repeat(65536) + 'TAILMARK\n');
+out = render(d);
+assert(out.length < 70000 && !out.includes('TAILMARK'));
+
+// .wrapup itself a symlink/junction
+d = mk();
+const tgt = mk();
+fs.mkdirSync(path.join(tgt, 'real'));
+fs.writeFileSync(path.join(tgt, 'real', 'STATE.md'), 'SECRET-MARK');
+try {
+  fs.symlinkSync(path.join(tgt, 'real'), path.join(d, '.wrapup'), 'junction');
+  out = render(d);
+  assert(out === '' && !out.includes('SECRET-MARK'));
+} catch (e) { if (e.name === 'AssertionError') throw e; console.log('skipped: symlink not permitted'); }
 
 console.log('ok');
