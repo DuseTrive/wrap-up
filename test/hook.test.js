@@ -1,0 +1,32 @@
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { render } = require('../hooks/wrapup-session-start.js');
+
+const mk = () => fs.mkdtempSync(path.join(os.tmpdir(), 'wrap up '));
+const wu = (d) => { fs.mkdirSync(path.join(d, '.wrapup')); return path.join(d, '.wrapup'); };
+
+// no .wrapup
+assert.strictEqual(render(mk()), '');
+
+// state + issues
+let d = mk(), w = wu(d);
+fs.writeFileSync(path.join(w, 'STATE.md'), 'goal: X');
+fs.writeFileSync(path.join(w, 'ISSUES.md'), '## [open] A\nbody a\n## [fixed] B\nbody b\n');
+let out = render(d);
+assert(out.includes('goal: X') && out.includes('[open] A') && out.includes('body a'));
+assert(!out.includes('[fixed] B') && !out.includes('body b'));
+
+// only ISSUES.md
+d = mk(); w = wu(d);
+fs.writeFileSync(path.join(w, 'ISSUES.md'), '## [open] A\nbody a\n');
+assert(render(d).includes('[open] A'));
+
+// 500 lines
+d = mk(); w = wu(d);
+fs.writeFileSync(path.join(w, 'STATE.md'), Array.from({ length: 500 }, (_, i) => 'L' + String(i + 1).padStart(4, '0')).join('\n'));
+out = render(d);
+assert(out.includes('L0200') && !out.includes('L0201'));
+
+console.log('ok');
