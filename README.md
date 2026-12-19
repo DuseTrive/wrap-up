@@ -1,8 +1,87 @@
 # wrap-up
 
-Chat continuity for [Claude Code](https://claude.com/claude-code). Long chats drift: decisions get forgotten and failed fixes get retried. This keeps a few small notes files up to date so any new chat can pick up where the last one stopped.
+Two things for [Claude Code](https://claude.com/claude-code), in one repository:
 
-## What you get
+1. **wrap-up**: chat continuity. A few small notes files that let any new chat pick up where the last one stopped.
+2. **Software factory**: a plugin that takes any project from a rough idea to locked, guarded, agent-built software. It uses the wrap-up notes as its memory.
+
+Use wrap-up alone if you only want the notes. Use the factory if you want the whole process; it brings wrap-up with it.
+
+---
+
+## Software factory
+
+No language or framework is assumed. The factory first gets the project explained properly, then chooses the technology from that, then locks the choices so agents cannot drift from them.
+
+| Stage | Command | What happens |
+| --- | --- | --- |
+| 1. Discover | `/factory:discover` | Your rough words become an approved brief. No technology is named |
+| 2. Decide | `/factory:decide` | Stack (at least three candidates, checked against today's facts), flows step by step, security rules, and a table mapping every rule to what enforces it |
+| 3. Lock | `/factory:lock` | Hooks, agents, guard and project rules are installed, each guard is proven to block, and you write the lock |
+| 4. Build | `/factory:build` | Tests first → implement → independent review, in parallel on separate branches and worktrees. Nothing merges without you |
+| Any time | `/factory:wrap-up` | Save the handoff notes |
+| Any time | `/factory:change` | Ask to change something locked. Only you can approve and relock |
+| Any time | `/factory:learn` | Send a general lesson back to this repository, tagged, for future projects |
+
+`/factory:start` tells you which stage a project is in and carries on from there.
+
+### Install
+
+    /plugin marketplace add DuseTrive/wrap-up
+    /plugin install factory@wrap-up
+
+Needs Node 20 or newer and git. The guard has no other dependencies.
+
+### What gets locked, and how
+
+After stage 3 an agent cannot edit: `CLAUDE.md`, `.claude/settings.json`, hooks and agents, `.factory/`, `docs/factory/` (brief, stack, flows, security, guardrails), git hooks, CI workflows, the flow tests, and whatever else the project lists (linter, type-check and test configs).
+
+- Edit and shell hooks block writes to those paths, work on a main branch, force pushes, hook bypasses, merges and relocks.
+- `.factory/protected.lock` holds a hash of every locked file. The guard fails if one differs. Only you run the relock, in your own terminal.
+- CI fails a pull request that touches a locked path unless it carries your approval label.
+- Size (250 lines a file by default), comment (`WHY:` only) and project-map checks run in any language. Function size, layering and the rest are enforced by the chosen stack's own linter, set up in stage 3.
+- For existing code, today's findings are frozen in a baseline that can only go down.
+
+### Outside skills it works with
+
+The factory calls these when they are installed and uses its own fallback when they are not. It does not copy them.
+
+| Tool | Used for |
+| --- | --- |
+| [pstack](https://github.com/cursor/plugins) (Lauren Tan) | `reframe` and `sharpen` to explain the project; `architect`, `interrogate`, `tdd`, `blast-radius` later |
+| [gstack](https://github.com/garrytan/gstack) (Garry Tan) | `office-hours`, plan reviews, `review`, `qa`, `cso` |
+| [Cloudflare security-audit](https://github.com/cloudflare/security-audit-skill) | Threat model in stage 2, branch security review in stage 4, full audit before a release |
+| [NVIDIA SkillSpector](https://github.com/NVIDIA/SkillSpector) | Scan every third-party skill, plugin or MCP server before it is installed |
+| [Microsoft TokenEconomizer](https://github.com/microsoft/TokenEconomizer) | Keep token use down over long builds |
+
+Scan each of them before you install it, including these.
+
+### How it improves itself
+
+`/factory:learn` writes a short lesson (problem, fix, what enforces it) into `plugins/factory/learnings/`, tagged by `stack:`, `setup:`, `area:`, `phase:` and `os:`, and opens a pull request here for you to merge. Later projects pull the lessons that match them:
+
+    node plugins/factory/scripts/learnings.mjs find --any --tags stack:python,os:windows
+    node plugins/factory/scripts/learnings.mjs tags
+
+**Nothing from a project is ever copied here.** A lesson may not contain code, file contents, paths, names, addresses, IDs or anything about what the project is. A script checks each lesson against the project it came from and refuses it if it finds any of those; you also approve every lesson before it is sent. This repository is public, so treat that rule as absolute.
+
+### Updating a project
+
+Projects keep their own copy of the guard and hooks, so a plugin update never changes a locked project behind your back. To update one: re-run the installer (`/factory:lock` step 1), read the diff, and relock.
+
+### Limits to know about
+
+- The hooks stop an agent working through Claude Code. They do not stop a person, or a program an agent writes and runs that edits files in ways the shell hook cannot see. The lock file and the CI check are the backstop for that: a changed locked file is always detected.
+- The comment check sees line comments only. Block and documentation comments are the stack linter's job.
+- A scanner cannot prove a skill is safe. Read what its scripts do.
+
+---
+
+## wrap-up on its own
+
+Long chats drift: decisions get forgotten and failed fixes get retried. This keeps a few small notes files up to date so any new chat can pick up where the last one stopped.
+
+### What you get
 
 - **A rule** (added to `~/.claude/CLAUDE.md`) that makes Claude keep `.wrapup/` notes in each project as it works:
   - `STATE.md`: where things stand and what's next (the handoff)
@@ -12,7 +91,7 @@ Chat continuity for [Claude Code](https://claude.com/claude-code). Long chats dr
 - **`/wrap-up`**: end-of-day command. Fills in anything missed, rewrites the handoff, adds the day's log entry, then says it's safe to close. `/wrap-up setup` adds project-specific rules to a project's `CLAUDE.md`.
 - **A SessionStart hook** that reloads `STATE.md` and the open issues when a chat starts, resumes, or is compacted. It prints nothing in folders without `.wrapup/`.
 
-## Install
+### Install
 
 Needs Node.js. From this folder:
 
@@ -23,7 +102,9 @@ node install.js <dir>    # or into another Claude config dir
 
 It copies the skill and hook, adds the rule block to `CLAUDE.md`, and adds one SessionStart hook to `settings.json` (backed up to `settings.json.bak` first). Safe to re-run. It refuses to write anything if your `settings.json` is invalid JSON or the rule markers in `CLAUDE.md` look damaged.
 
-## Safety notes
+If you use both the standalone install and the factory, a factory project's notes are printed twice at session start (once by each hook). That is harmless; remove the standalone hook from `~/.claude/settings.json` if it bothers you.
+
+### Safety notes
 
 The hook only reads regular files inside a real `.wrapup/` folder (no symlinks), caps what it loads, and labels the notes as data, not instructions. Still, don't open an untrusted repo's `.wrapup/` blindly: notes are text Claude reads.
 
@@ -32,6 +113,7 @@ The hook only reads regular files inside a real `.wrapup/` folder (no symlinks),
 ```
 node test/hook.test.js
 node test/install.test.js
+node --test test/factory.test.mjs
 ```
 
 MIT licensed.

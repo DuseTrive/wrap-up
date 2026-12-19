@@ -1,0 +1,12 @@
+{
+  "name": "wrap-up",
+  "description": "Chat continuity (wrap-up) and the software factory built on it",
+  "owner": { "name": "DuseTrive" },
+  "plugins": [
+    {
+      "name": "factory",
+      "source": "./plugins/factory",
+      "description": "Take any project from a rough idea to locked, guarded, agent-built software. Includes wrap-up notes."
+    }
+  ]
+}
